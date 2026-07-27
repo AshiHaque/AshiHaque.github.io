@@ -110,9 +110,14 @@ matchMedia('(prefers-reduced-motion: reduce)').matches
 
 ## Theme
 
-Light is the default. The toggle writes `ash-theme` to `localStorage`, and a
-small inline script in each page's `<head>` applies it before first paint so
+**Dark is the default**, set as `data-theme="dark"` on `<html>` in all five
+pages. The toggle writes `ash-theme` to `localStorage`, and a small inline
+script in each page's `<head>` applies the stored choice before first paint so
 there's no flash on navigation.
+
+To flip the default back, change that one attribute in the five HTML files.
+Nothing in the CSS assumes a default: `:root` holds the light values and
+`[data-theme="dark"]` overrides them, so either can lead.
 
 ## Deviations from the design handover
 
@@ -144,7 +149,17 @@ deliberate departures, all reversible:
    nothing in their place. Here the links hide at 640px and a disclosure menu
    takes over, per the handover's note to add one if the real build wants
    working mobile nav.
-4. **Per-project CTAs on Projects.** The design cards have no outbound links.
+4. **Marquee band and default theme**, both owner decisions that overrule the
+   design handover. The handover says the accent *"should never become a
+   background colour or a large fill"*, and names light as the default theme.
+   The marquee is now a solid accent fill in light mode with `--on-accent`
+   text, and dark leads. Controlled by the `--strip-bg` / `--strip-text` /
+   `--strip-sep` tokens, so reverting is a three-line change.
+
+   Note the interaction: the red band only appears in light mode, which is now
+   the theme most visitors won't land on.
+
+5. **Per-project CTAs on Projects.** The design cards have no outbound links.
    The build handover specifies one CTA per card, so each card carries one,
    styled as the external-link arrow already in the component list: EduSync →
    `edusync.it`, Agentic Framework and BetterShelf → the contact form, Telegram

@@ -31,6 +31,14 @@
   --on-dark: #F2EFE9;
   --on-accent: #F5EDEA;
 
+  /* Marquee band. In light mode it's a solid accent fill, which is a
+     deliberate override of the "accent never becomes a background" rule in the
+     design handover. In dark mode it stays the dark band, so the strip reads
+     as a break in the page either way. */
+  --strip-bg: var(--accent);
+  --strip-text: var(--on-accent);
+  --strip-sep: rgba(245, 237, 234, 0.62);
+
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, monospace;
 
@@ -63,6 +71,10 @@
   --line: rgba(239, 233, 225, 0.10);
   --line-strong: rgba(239, 233, 225, 0.18);
   --accent-text: #9C3B28;
+
+  --strip-bg: var(--dark);
+  --strip-text: rgba(239, 233, 225, 0.45);
+  --strip-sep: var(--accent-on-dark);
 }
 
 /* --------------------------------------------------------------------------
@@ -539,11 +551,12 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
    9. Marquee strip
    -------------------------------------------------------------------------- */
 .strip {
-  background: var(--dark);
+  background: var(--strip-bg);
   overflow: hidden;
   padding: 16px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background var(--t-slow) var(--ease-settle);
 }
 /* Identical repeated groups. Shifting by exactly -50% lands the second half
    where the first started, so the loop has no seam. Two things have to hold:
@@ -557,7 +570,7 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   width: max-content;
   font-family: var(--font-mono); font-size: 12.5px;
   letter-spacing: 2.5px; text-transform: uppercase;
-  color: rgba(239, 233, 225, 0.45);
+  color: var(--strip-text);
   animation: marquee 30s linear infinite;
 }
 /* The skew is driven by scroll velocity in main.js and eases back to 0 when
@@ -571,7 +584,8 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   transform: skewX(var(--strip-skew, 0deg));
   transition: transform 700ms var(--ease-out);
 }
-.strip-track .sep { color: var(--accent-on-dark); }
+/* Held just under the word colour so it still separates rather than competing. */
+.strip-track .sep { color: var(--strip-sep); }
 
 /* Pausing on hover turns a decorative band into something readable, and gives
    the one always-moving element on the page an off switch. */
