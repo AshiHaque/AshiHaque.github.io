@@ -32,30 +32,56 @@ python -m http.server 4173
 
 Then open <http://127.0.0.1:4173>.
 
-## Deploying to GitHub Pages
+## Deploying
 
-1. Push this repo to GitHub.
-2. Settings → Pages → Source: **Deploy from a branch**, branch `main`, folder `/ (root)`.
-3. For a custom domain, add a `CNAME` file at the repo root containing the bare
-   domain, then point the DNS at GitHub Pages. No domain is registered yet.
+Live at **<https://ashihaque.github.io/>**.
+
+There is no build step and no CI. GitHub Pages watches `main` on the
+`AshiHaque.github.io` repo and rebuilds on every push, which takes about a
+minute. `.nojekyll` stops Pages running the files through Jekyll first.
+
+```bash
+git add -A && git commit -m "your message" && git push
+```
+
+Editing files in GitHub's web UI deploys too, so `git pull` before starting
+local work or the two copies diverge.
+
+For a custom domain, add a `CNAME` file at the repo root containing the bare
+domain and point DNS at GitHub Pages. None registered yet.
 
 ## Things that still need a real file or value
 
 | Item | Where | What's needed |
 |---|---|---|
-| EduSync screenshot | `assets/img/edusync.png` | |
-| BetterShelf screenshot | `assets/img/bettershelf.png` | |
-| Fake news detector screenshot | `assets/img/fake-news-detector.png` | |
-| London Tech Week photo | `assets/img/london-tech-week-founders-stage.png` | The handover recommends `01-founders-stage.png` as the lead image. |
-| LinkedIn post permalink | `content.html`, the featured `<a class="feed-item">` | Currently points at the profile, not the post. |
-| GitHub repo URLs | `projects.html`, cards 04 and 05 | Both point at the profile. Swap in the actual repo URLs. |
+| LinkedIn post permalinks | `content.html`, all three feed items | All point at the profile, not the individual posts. |
+| Trisolutions role title | `about.html` timeline | Says "Tech Consultant / Product Manager"; the LinkedIn post said "Web Developer". Only one can be right. |
+| Custom domain | `CNAME` at repo root, plus DNS | None registered. Live at `ashihaque.github.io` until then. |
 
 ### Image slots
 
-Every screenshot is a real `<img>` pointing at its final path. While the file is
-missing, `main.js` catches the load error and swaps the box to a dashed
-placeholder with a label. Drop the file at the path above and it just appears.
-Nothing to uncomment, no HTML to edit.
+**All four image slots are currently removed from the markup** — three product
+screenshots on Projects, and the London Tech Week photo on Content. Rather than
+ship dashed placeholders on a live site, those rows run full width via
+`.proj-card--no-shot` and `.feed-item--no-shot`.
+
+The CSS (`.shot`, `.shot--duotone`) and the `main.js` fallback are both still in
+place, and each removal left an HTML comment holding the exact markup to paste
+back. To restore one: save the file, drop the `--no-shot` class, paste the
+snippet from the comment.
+
+Intended paths when they exist:
+
+| Image | Path |
+|---|---|
+| EduSync | `assets/img/edusync.png` |
+| BetterShelf | `assets/img/bettershelf.png` |
+| Fake news detector | `assets/img/fake-news-detector.png` |
+| London Tech Week | `assets/img/london-tech-week.jpg` |
+
+While a slot is present but its file is missing, `main.js` catches the load
+error and swaps the box to a labelled dashed placeholder, so a broken image icon
+never ships.
 
 ### Contact form
 
