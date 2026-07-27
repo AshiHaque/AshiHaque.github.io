@@ -788,6 +788,7 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
+.feed-item--no-shot { grid-template-columns: 1fr; }
 .feed-body { transition: transform var(--t-base) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .feed-item:hover .feed-body { transform: translateX(10px); }
