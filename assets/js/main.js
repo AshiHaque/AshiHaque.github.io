@@ -166,13 +166,67 @@
     window.addEventListener('scroll', onPipelineScroll, { passive: true });
   }
 
+  /* Hero cursor parallax.
+
+     Two glow layers and the hero content each ease toward the pointer at a
+     different rate, so they separate slightly as the cursor moves and settle
+     back together when it stops. The rAF loop parks itself once everything
+     has settled and restarts on the next pointer move. */
   var hero = document.querySelector('.hero');
   if (hero && !prefersReduced()) {
-    hero.addEventListener('mousemove', function (e) {
+    var heroInner = hero.querySelector('.hero-inner');
+    var REST_X = 50, REST_Y = 40;
+    var target = { x: REST_X, y: REST_Y };
+    var wide = { x: REST_X, y: REST_Y };
+    var core = { x: REST_X, y: REST_Y };
+    var frameId = null;
+
+    var step = function (current, goal, rate) { return current + (goal - current) * rate; };
+
+    var render = function () {
+      wide.x = step(wide.x, target.x, 0.10);
+      wide.y = step(wide.y, target.y, 0.10);
+      core.x = step(core.x, target.x, 0.20);
+      core.y = step(core.y, target.y, 0.20);
+
+      hero.style.setProperty('--mx', wide.x.toFixed(2) + '%');
+      hero.style.setProperty('--my', wide.y.toFixed(2) + '%');
+      hero.style.setProperty('--cx', core.x.toFixed(2) + '%');
+      hero.style.setProperty('--cy', core.y.toFixed(2) + '%');
+
+      if (heroInner) {
+        hero.style.setProperty('--px', ((REST_X - wide.x) / 50 * 6).toFixed(2) + 'px');
+        hero.style.setProperty('--py', ((REST_Y - wide.y) / 40 * 4).toFixed(2) + 'px');
+      }
+
+      var settled =
+        Math.abs(target.x - wide.x) < 0.05 && Math.abs(target.y - wide.y) < 0.05 &&
+        Math.abs(target.x - core.x) < 0.05 && Math.abs(target.y - core.y) < 0.05;
+
+      if (settled) { frameId = null; return; }
+      frameId = window.requestAnimationFrame(render);
+    };
+
+    var wake = function () {
+      if (frameId === null) { frameId = window.requestAnimationFrame(render); }
+    };
+
+    hero.addEventListener('pointermove', function (e) {
       var rect = hero.getBoundingClientRect();
-      hero.style.setProperty('--mx', ((e.clientX - rect.left) / rect.width * 100).toFixed(1) + '%');
-      hero.style.setProperty('--my', ((e.clientY - rect.top) / rect.height * 100).toFixed(1) + '%');
+      target.x = (e.clientX - rect.left) / rect.width * 100;
+      target.y = (e.clientY - rect.top) / rect.height * 100;
+      hero.style.setProperty('--glow-o', '1');
+      wake();
     });
+
+    var settleBack = function () {
+      target.x = REST_X;
+      target.y = REST_Y;
+      hero.style.setProperty('--glow-o', '0');
+      wake();
+    };
+    hero.addEventListener('pointerleave', settleBack);
+    hero.addEventListener('pointercancel', settleBack);
   }
 
   /* ------------------------------------------------------------------------

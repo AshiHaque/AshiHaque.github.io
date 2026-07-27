@@ -44,7 +44,6 @@ Then open <http://127.0.0.1:4173>.
 
 | Item | Where | What's needed |
 |---|---|---|
-| CV | `resume.pdf` at the repo root | Two "Download CV" buttons point here (Home hero, Contact). Drop the file in, no code change. |
 | Contact form delivery | `contact.html`, the `<form id="contactForm">` | Add `data-endpoint="<POST url>"` and the form posts to it. See below. |
 | EduSync screenshot | `assets/img/edusync.png` | |
 | BetterShelf screenshot | `assets/img/bettershelf.png` | |
@@ -75,6 +74,22 @@ To wire up delivery, add one attribute:
 what Formspree, Web3Forms and most serverless handlers expect. On failure it
 tells the visitor to email directly instead. Field names are `name`, `email`,
 `message`.
+
+## Motion and the reduced-motion setting
+
+Every animation on this site is wrapped in `@media (prefers-reduced-motion:
+reduce)`. If your OS has "show animations" turned off, the marquee freezes, the
+hero glow stops following the cursor, and scroll reveals appear instantly. That
+is correct behaviour, not a bug, but it does mean the site looks static on a
+machine with the setting on.
+
+On Windows: **Settings → Accessibility → Visual effects → Animation effects**.
+
+To check what the browser currently reports, run this in the console:
+
+```js
+matchMedia('(prefers-reduced-motion: reduce)').matches
+```
 
 ## Theme
 

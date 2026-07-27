@@ -339,12 +339,21 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   100% { transform: translate(-2%, 2%) scale(1.06); }
 }
 
-/* Cursor-following depth layer. */
+/* Cursor-following depth. Two layers chase the pointer at different rates,
+   which reads as parallax rather than a single flat spotlight. Positions are
+   driven by main.js on requestAnimationFrame, so no transition here — the
+   easing lives in the lerp. */
 .hero-cursor-glow {
   position: absolute; inset: 0; z-index: -1;
-  background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 40%), rgba(124, 42, 30, 0.16), transparent 60%);
-  transition: background 140ms ease-out;
+  opacity: var(--glow-o, 0);
+  transition: opacity 500ms var(--ease-settle);
+  background:
+    radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(124, 42, 30, 0.17), transparent 62%),
+    radial-gradient(190px circle at var(--cx, 50%) var(--cy, 40%), rgba(156, 59, 40, 0.22), transparent 60%);
 }
+
+/* Content drifts a few px against the cursor, for depth against the glow. */
+.hero-inner { transform: translate3d(var(--px, 0px), var(--py, 0px), 0); }
 
 .hero-inner {
   width: 100%; max-width: 760px;
@@ -425,13 +434,22 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
+/* Two identical groups. Shifting by exactly -50% lands group 2 where group 1
+   started, so the loop has no seam. The trailing padding-right is what makes
+   the two group widths identical — without it the inter-group gap is missing
+   from the shift and the ticker jumps once per cycle. */
 .strip-track {
-  display: flex; align-items: center; gap: 20px;
+  display: flex; align-items: center;
   width: max-content;
   font-family: var(--font-mono); font-size: 12.5px;
   letter-spacing: 2.5px; text-transform: uppercase;
   color: rgba(239, 233, 225, 0.45);
   animation: marquee 30s linear infinite;
+}
+.strip-group {
+  display: flex; align-items: center; gap: 20px;
+  padding-right: 20px;
+  flex: none;
 }
 .strip-track .sep { color: var(--accent-on-dark); }
 @keyframes marquee {
@@ -857,9 +875,12 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   [data-reveal].is-visible { transform: none; }
   .hero-glow { animation: none; transform: none; }
   .hero-cursor-glow { display: none; }
+  .hero-inner { transform: none; }
   .strip-track { animation: none; }
   .btn:hover,
-  .icon-btn:hover,
+  .icon-btn:hover { transform: none; }
+  /* Only the rows nudge with padding, so only they need it neutralised.
+     Never reset padding on .btn here — it owns its 13px/24px pill inset. */
   .proj-row:hover,
   .feed-item:hover { transform: none; padding-left: 0; }
   .proj-row:hover .arrow-out,
