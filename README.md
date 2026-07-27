@@ -1,0 +1,132 @@
+# ash-portfolio
+
+Personal portfolio and networking site for Ashiful (Ash) Haque.
+
+Static HTML, CSS and JavaScript. No build step, no dependencies, no package
+manager. Push it to GitHub Pages and it serves as-is.
+
+## Files
+
+```
+index.html          Home
+projects.html       Projects
+about.html          About
+content.html        Content
+contact.html        Contact
+assets/css/styles.css   All styling for all five pages
+assets/js/main.js       All behaviour for all five pages
+assets/img/             Logo mark, plus the image slots listed below
+.nojekyll           Stops GitHub Pages running Jekyll over the files
+```
+
+Nav, footer and theme toggle are hand-maintained in each page's HTML. At five
+pages that's cheaper than adding a static site generator, but if the page count
+grows, moving to Eleventy with the nav and footer as partials is the next step.
+
+## Running it locally
+
+Any static server works. From the repo root:
+
+```bash
+python -m http.server 4173
+```
+
+Then open <http://127.0.0.1:4173>.
+
+## Deploying to GitHub Pages
+
+1. Push this repo to GitHub.
+2. Settings → Pages → Source: **Deploy from a branch**, branch `main`, folder `/ (root)`.
+3. For a custom domain, add a `CNAME` file at the repo root containing the bare
+   domain, then point the DNS at GitHub Pages. No domain is registered yet.
+
+## Things that still need a real file or value
+
+| Item | Where | What's needed |
+|---|---|---|
+| CV | `resume.pdf` at the repo root | Two "Download CV" buttons point here (Home hero, Contact). Drop the file in, no code change. |
+| Contact form delivery | `contact.html`, the `<form id="contactForm">` | Add `data-endpoint="<POST url>"` and the form posts to it. See below. |
+| EduSync screenshot | `assets/img/edusync.png` | |
+| BetterShelf screenshot | `assets/img/bettershelf.png` | |
+| Fake news detector screenshot | `assets/img/fake-news-detector.png` | |
+| London Tech Week photo | `assets/img/london-tech-week-founders-stage.png` | The handover recommends `01-founders-stage.png` as the lead image. |
+| LinkedIn post permalink | `content.html`, the featured `<a class="feed-item">` | Currently points at the profile, not the post. |
+| GitHub repo URLs | `projects.html`, cards 04 and 05 | Both point at the profile. Swap in the actual repo URLs. |
+
+### Image slots
+
+Every screenshot is a real `<img>` pointing at its final path. While the file is
+missing, `main.js` catches the load error and swaps the box to a dashed
+placeholder with a label. Drop the file at the path above and it just appears.
+Nothing to uncomment, no HTML to edit.
+
+### Contact form
+
+No form provider has been chosen. Out of the box the form validates client-side
+and shows a confirmation, but sends nothing.
+
+To wire up delivery, add one attribute:
+
+```html
+<form class="contact-form" id="contactForm" data-endpoint="https://your-endpoint" novalidate>
+```
+
+`main.js` then POSTs a `FormData` body with `Accept: application/json`, which is
+what Formspree, Web3Forms and most serverless handlers expect. On failure it
+tells the visitor to email directly instead. Field names are `name`, `email`,
+`message`.
+
+## Theme
+
+Light is the default. The toggle writes `ash-theme` to `localStorage`, and a
+small inline script in each page's `<head>` applies it before first paint so
+there's no flash on navigation.
+
+## Deviations from the design handover
+
+The design files are treated as high-fidelity and were followed closely. Four
+deliberate departures, all reversible:
+
+1. **Contrast on accent text.** `--accent` (`#7C2A1E`) as *text* on a dark
+   background gives about 2:1, well under WCAG AA. `--accent` is unchanged and
+   still drives every fill, border and dot. A separate `--accent-text` token
+   (`#D2573C` in dark mode only) and `--accent-on-dark` handle accent-coloured
+   *text*, at 4.65:1. Same hue, lighter. To revert, set both to `#7C2A1E` in
+   `styles.css`.
+2. **Stats band label opacity** raised from `0.48` to `0.62` white, taking those
+   labels from 4.38:1 to 5.5:1.
+3. **Mobile nav.** The design reference hides the nav links below 900px with
+   nothing in their place. Here the links hide at 640px and a disclosure menu
+   takes over, per the handover's note to add one if the real build wants
+   working mobile nav.
+4. **Per-project CTAs on Projects.** The design cards have no outbound links.
+   The build handover specifies one CTA per card, so each card carries one,
+   styled as the external-link arrow already in the component list: EduSync →
+   `edusync.it`, Agentic Framework and BetterShelf → the contact form, Telegram
+   × Notion and fake news detector → GitHub.
+
+## Accessibility
+
+- Skip link, visible `:focus-visible` rings on every interactive element.
+- `prefers-reduced-motion: reduce` drops all transforms and animations and keeps
+  colour and opacity only. The marquee, cursor glow and travelling pipeline
+  pulse all stop.
+- Nav active page is marked with `aria-current="page"`, not colour alone.
+- Decorative elements (grain, marquee, pipeline connectors) are `aria-hidden`.
+- Body copy contrast: `--muted-2` on `--paper` is 6.95:1, `--ink` on `--card`
+  passes comfortably.
+- Known gap: `--muted` (`#8C8579`) on `--paper` is 3.18:1. It's used on small
+  mono labels (project index numbers, timeline dates, tags), which is under AA
+  for text that size. Darkening `--muted` to about `#6F695E` fixes it, at the
+  cost of a slightly heavier look than the design specifies. Left as designed
+  pending a call on it.
+
+## Copy
+
+Copy is taken verbatim from the design files, which the handover marks as final,
+with one exception: the GB News line on About uses the exact agreed framing,
+"drove an AI Taskforce, replacing a supplier costing over £600k a year."
+
+Note that the design copy uses em dashes throughout, which the build handover's
+copywriting rules prohibit. That's left alone deliberately rather than rewritten
+silently, since the handover calls the final copy pass a discrete step.
