@@ -113,6 +113,38 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
 }
 
 /* --------------------------------------------------------------------------
+   2b. Cross-document view transitions
+
+   Five separate HTML files that hard-cut on every click is the biggest thing
+   making this read as a set of documents rather than one site. Browsers that
+   support it now cross-fade and lift between pages; the nav and footer are
+   named, so they're treated as the same element either side of a navigation
+   and simply stay put while the body changes underneath them.
+
+   Everything here is progressive enhancement. Unsupporting browsers navigate
+   exactly as before.
+   -------------------------------------------------------------------------- */
+@view-transition { navigation: auto; }
+
+.nav { view-transition-name: site-nav; }
+.footer { view-transition-name: site-footer; }
+
+::view-transition-old(root) { animation: vt-exit 220ms var(--ease-out) both; }
+::view-transition-new(root) { animation: vt-enter 320ms var(--ease-out) both; }
+
+@keyframes vt-exit  { to   { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-enter { from { opacity: 0; transform: translateY(10px); } }
+
+/* Theme switch is a different gesture, so it gets a different transition:
+   a circle wiping out from the toggle itself. Naming the nav would slice it
+   out of that snapshot, so the names come off for the duration of the wipe
+   and the whole page transitions as one surface. */
+:root.is-theme-switching .nav,
+:root.is-theme-switching .footer { view-transition-name: none; }
+:root.is-theme-switching::view-transition-old(root) { animation: none; }
+:root.is-theme-switching::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* --------------------------------------------------------------------------
    3. Grain overlay
    -------------------------------------------------------------------------- */
 .grain {
@@ -190,6 +222,17 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   font-family: var(--font-display); font-weight: 600; font-size: 14.5px;
   padding: 13px 24px; border-radius: 999px;
   white-space: nowrap;
+
+  /* Three separate forces act on a button: the cursor pulling it (--mag-*),
+     hover lifting it (--lift), and a press compressing it (--press). Composing
+     them into one transform via custom properties lets all three run at once.
+     Set as separate rules they'd overwrite each other, and only the last would
+     survive. */
+  --mag-x: 0px; --mag-y: 0px; --lift: 0px; --press: 1;
+  transform:
+    translate3d(var(--mag-x), calc(var(--mag-y) + var(--lift)), 0)
+    scale(var(--press));
+
   transition:
     transform var(--t-base) var(--ease-out),
     background var(--t-base) var(--ease-out),
@@ -201,14 +244,14 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
 /* Hover is gated so a tap on a touch screen doesn't leave the button stuck
    in its hover state. */
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover { background: var(--accent-2); transform: translateY(-2px); }
-  .btn-ghost:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .btn-primary:hover { background: var(--accent-2); --lift: -2px; }
+  .btn-ghost:hover { border-color: var(--accent); --lift: -2px; }
 }
 
 /* Press feedback. Sits after the hover rules so it wins at equal specificity,
    and snaps faster than it lifts: the system should answer quicker than it
    invites. */
-.btn:active { transform: translateY(0) scale(.97); transition-duration: var(--t-press); }
+.btn:active { --press: .97; --lift: 0px; transition-duration: var(--t-press); }
 
 .tag {
   font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.5px;
@@ -423,13 +466,16 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   padding-bottom: .09em;
   margin-bottom: -.09em;
 }
-.hero-headline .line > span {
-  display: block;
+/* Word by word rather than line by line. The headline is the first thing
+   anyone sees and they see it once, which is exactly where the delight budget
+   belongs. 55ms apart keeps the whole phrase inside half a second. */
+.hero-headline .w {
+  display: inline-block;
   transform: translateY(105%);
   transition: transform var(--t-reveal) var(--ease-settle);
+  transition-delay: calc(var(--i, 0) * 55ms);
 }
-.hero-headline .line:nth-child(2) > span { transition-delay: 90ms; }
-.hero-headline.is-visible .line > span { transform: translateY(0); }
+.hero-headline.is-visible .w { transform: translateY(0); }
 .hero-sub {
   font-size: clamp(15px, 1.6vw, 17.5px); line-height: 1.65;
   color: var(--muted-2);
@@ -511,10 +557,16 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   color: rgba(239, 233, 225, 0.45);
   animation: marquee 30s linear infinite;
 }
+/* The skew is driven by scroll velocity in main.js and eases back to 0 when
+   scrolling stops, so the ribbon leans into the direction of travel. Skewing
+   the groups rather than the track leaves the marquee's own translate
+   untouched, and the two compose. */
 .strip-group {
   display: flex; align-items: center; gap: 20px;
   padding-right: 20px;
   flex: none;
+  transform: skewX(var(--strip-skew, 0deg));
+  transition: transform 700ms var(--ease-out);
 }
 .strip-track .sep { color: var(--accent-on-dark); }
 
@@ -600,9 +652,25 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
    Same 10px result, but padding animates layout on every frame while transform
    stays on the compositor. The row box and its hairline stay put either way. */
 .proj-row {
+  position: relative;
+  isolation: isolate;
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
   padding: 20px 0;
   border-bottom: 1px solid var(--line);
+}
+/* A soft accent pool that tracks the cursor along the row, so hovering a
+   full-bleed row has a point of contact instead of lighting up all at once. */
+.proj-row::before {
+  content: '';
+  position: absolute; inset: 0 -14px; z-index: -1;
+  border-radius: 10px;
+  background: radial-gradient(240px circle at var(--rx, 50%) 50%, rgba(124, 42, 30, .10), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-base) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .proj-row:hover::before { opacity: 1; }
 }
 .proj-left {
   display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
@@ -989,8 +1057,18 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
 
   /* Headline arrives as plain text, no masked rise. */
   .hero-headline .line { overflow: visible; }
-  .hero-headline .line > span,
-  .hero-headline.is-visible .line > span { transform: none; transition: none; }
+  .hero-headline .w,
+  .hero-headline.is-visible .w { transform: none; transition: none; }
+
+  /* Page and theme transitions cross-fade with no travel. The wipe is skipped
+     in JS, so only the fade remains. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 1ms; }
+
+  /* Marquee doesn't lean, buttons aren't magnetic, rows don't track. */
+  .strip-group { transform: none; transition: none; }
+  .btn { --mag-x: 0px; --mag-y: 0px; --lift: 0px; --press: 1; transform: none; }
+  .proj-row::before { transition: none; }
 
   /* Hairline is simply present rather than drawing itself in. */
   .case::after,

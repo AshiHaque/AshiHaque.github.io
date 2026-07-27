@@ -34,11 +34,49 @@
 
   applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 
+  /* Switching theme repaints the entire page at once, which is the definition
+     of a jarring change. A circle wiping out from the toggle itself gives the
+     change an origin: it reads as coming from the control you just pressed.
+     Falls back to the plain swap wherever the View Transitions API is absent
+     or motion is reduced. */
   var toggles = document.querySelectorAll('.theme-toggle');
   for (var t = 0; t < toggles.length; t++) {
-    toggles[t].addEventListener('click', function () {
+    toggles[t].addEventListener('click', function (e) {
       var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
+      var commit = function () { applyTheme(next); };
+
+      if (!document.startViewTransition || prefersReduced()) {
+        commit();
+        storeTheme(next);
+        return;
+      }
+
+      var btn = e.currentTarget.getBoundingClientRect();
+      var originX = btn.left + btn.width / 2;
+      var originY = btn.top + btn.height / 2;
+      // Furthest corner, so the circle always finishes covering the viewport.
+      var radius = Math.hypot(
+        Math.max(originX, window.innerWidth - originX),
+        Math.max(originY, window.innerHeight - originY)
+      );
+
+      root.classList.add('is-theme-switching');
+      var transition = document.startViewTransition(commit);
+
+      transition.ready.then(function () {
+        root.animate(
+          { clipPath: ['circle(0px at ' + originX + 'px ' + originY + 'px)',
+                       'circle(' + radius + 'px at ' + originX + 'px ' + originY + 'px)'] },
+          { duration: 480, easing: 'cubic-bezier(.23,1,.32,1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(function () { /* transition was skipped; the theme still applied */ });
+
+      transition.finished.then(function () {
+        root.classList.remove('is-theme-switching');
+      }).catch(function () {
+        root.classList.remove('is-theme-switching');
+      });
+
       storeTheme(next);
     });
   }
@@ -227,6 +265,78 @@
     };
     hero.addEventListener('pointerleave', settleBack);
     hero.addEventListener('pointercancel', settleBack);
+  }
+
+  /* ------------------------------------------------------------------------
+     Magnetic primary buttons
+
+     Only the accent CTAs, and only ~5px of pull. The transition on the button
+     smooths each retarget, so it trails the cursor rather than snapping to it.
+     Restricted to the primary actions so the effect stays a signal about what
+     matters, not an ambient tic on every control.
+     ------------------------------------------------------------------------ */
+  if (!prefersReduced()) {
+    var PULL = 0.28;
+    var MAX_PULL = 5;
+    var magnets = document.querySelectorAll('.btn-primary');
+
+    var clampPull = function (n) { return Math.max(-MAX_PULL, Math.min(MAX_PULL, n)); };
+
+    for (var m = 0; m < magnets.length; m++) {
+      (function (btn) {
+        btn.addEventListener('pointermove', function (e) {
+          if (e.pointerType !== 'mouse') { return; }
+          var r = btn.getBoundingClientRect();
+          btn.style.setProperty('--mag-x', clampPull((e.clientX - (r.left + r.width / 2)) * PULL).toFixed(2) + 'px');
+          btn.style.setProperty('--mag-y', clampPull((e.clientY - (r.top + r.height / 2)) * PULL).toFixed(2) + 'px');
+        });
+        var release = function () {
+          btn.style.setProperty('--mag-x', '0px');
+          btn.style.setProperty('--mag-y', '0px');
+        };
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('blur', release);
+      })(magnets[m]);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Marquee leans into scroll velocity, then settles back
+     ------------------------------------------------------------------------ */
+  var stripGroups = document.querySelectorAll('.strip-group');
+  if (stripGroups.length && !prefersReduced()) {
+    var lastY = window.scrollY;
+    var settleTimer = null;
+    var MAX_SKEW = 7;
+
+    var setSkew = function (deg) {
+      for (var g = 0; g < stripGroups.length; g++) {
+        stripGroups[g].style.setProperty('--strip-skew', deg.toFixed(2) + 'deg');
+      }
+    };
+
+    window.addEventListener('scroll', function () {
+      var delta = window.scrollY - lastY;
+      lastY = window.scrollY;
+      setSkew(Math.max(-MAX_SKEW, Math.min(MAX_SKEW, delta * -0.22)));
+
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(function () { setSkew(0); }, 90);
+    }, { passive: true });
+  }
+
+  /* ------------------------------------------------------------------------
+     Project rows: accent pool follows the cursor along the row
+     ------------------------------------------------------------------------ */
+  var projRows = document.querySelectorAll('.proj-row');
+  for (var pr = 0; pr < projRows.length; pr++) {
+    (function (row) {
+      row.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        var r = row.getBoundingClientRect();
+        row.style.setProperty('--rx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+      });
+    })(projRows[pr]);
   }
 
   /* ------------------------------------------------------------------------
