@@ -31,10 +31,20 @@
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, monospace;
 
+  /* --ease-settle drives scroll reveals: a long, decelerating settle.
+     --ease-out drives everything the pointer touches. It starts fast, so the
+     interface answers on the first frame the user is watching.
+     --ease-spark is ease-in-out and now only drives ambient loops (the drifting
+     hero glow), never anything responding to input, because starting slow reads
+     as lag when it follows a click or hover. */
   --ease-settle: cubic-bezier(.16, 1, .3, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
   --ease-spark: cubic-bezier(.65, 0, .35, 1);
-  --t-base: 240ms;
+
+  --t-press: 130ms;
+  --t-base: 200ms;
   --t-slow: 480ms;
+  --t-reveal: 620ms;
 
   --nav-h: 76px;
   --container: 1160px;
@@ -178,23 +188,38 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   padding: 13px 24px; border-radius: 999px;
   white-space: nowrap;
   transition:
-    transform var(--t-base) var(--ease-spark),
-    background var(--t-base) var(--ease-spark),
-    border-color var(--t-base) var(--ease-spark);
+    transform var(--t-base) var(--ease-out),
+    background var(--t-base) var(--ease-out),
+    border-color var(--t-base) var(--ease-out);
 }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-primary:hover { background: var(--accent-2); transform: translateY(-2px); }
 .btn-ghost { border: 1px solid var(--line-strong); color: var(--ink); }
-.btn-ghost:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+/* Hover is gated so a tap on a touch screen doesn't leave the button stuck
+   in its hover state. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover { background: var(--accent-2); transform: translateY(-2px); }
+  .btn-ghost:hover { border-color: var(--accent); transform: translateY(-2px); }
+}
+
+/* Press feedback. Sits after the hover rules so it wins at equal specificity,
+   and snaps faster than it lifts: the system should answer quicker than it
+   invites. */
+.btn:active { transform: translateY(0) scale(.97); transition-duration: var(--t-press); }
 
 .tag {
   font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.5px;
   color: var(--ink);
   border: 1px solid var(--line-strong); border-radius: 999px;
   padding: 8px 15px;
-  transition: border-color var(--t-base), color var(--t-base);
+  transition:
+    border-color var(--t-base) var(--ease-out),
+    color var(--t-base) var(--ease-out),
+    transform var(--t-base) var(--ease-out);
 }
-a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text); }
+@media (hover: hover) and (pointer: fine) {
+  .tag:hover { border-color: var(--accent); color: var(--accent-text); transform: translateY(-1px); }
+}
 
 .pill {
   font-family: var(--font-mono); font-size: 10.5px;
@@ -208,7 +233,7 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
 .arrow-out {
   width: 16px; height: 16px; flex: none;
   color: var(--muted);
-  transition: transform var(--t-base) var(--ease-spark), color var(--t-base);
+  transition: transform var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out);
 }
 
 /* --------------------------------------------------------------------------
@@ -246,19 +271,31 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
 .nav-word .a { color: var(--accent-text); }
 
 .nav-links { display: flex; align-items: center; gap: 32px; margin-left: auto; }
+/* The underline is a scaleX pseudo-element rather than a border-colour swap,
+   so it draws left to right instead of blinking on. This is the animated
+   underline from the original brief, and scaleX stays on the GPU. */
 .nav-links a {
+  position: relative;
   font-family: var(--font-mono); font-size: 12px;
   letter-spacing: 1.4px; text-transform: uppercase;
   color: var(--muted);
   padding: 6px 0;
-  border-bottom: 1px solid transparent;
-  transition: color var(--t-base), border-color var(--t-base);
+  transition: color var(--t-base) var(--ease-out);
 }
-.nav-links a:hover { color: var(--ink); border-bottom-color: var(--accent); }
-.nav-links a[aria-current="page"] {
-  color: var(--accent-text);
-  border-bottom-color: var(--accent);
+.nav-links a::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--t-base) var(--ease-out);
 }
+@media (hover: hover) and (pointer: fine) {
+  .nav-links a:hover { color: var(--ink); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+}
+.nav-links a[aria-current="page"] { color: var(--accent-text); }
+.nav-links a[aria-current="page"]::after { transform: scaleX(1); }
 
 /* Once the bar is dark glass, all nav text reads light regardless of theme. */
 .nav.is-scrolled .nav-word,
@@ -276,9 +313,15 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   border: 1px solid var(--line-strong);
   display: flex; align-items: center; justify-content: center;
   color: var(--ink);
-  transition: border-color var(--t-base), transform var(--t-base), color var(--t-base);
+  transition:
+    border-color var(--t-base) var(--ease-out),
+    transform var(--t-base) var(--ease-out),
+    color var(--t-base) var(--ease-out);
 }
-.icon-btn:hover { border-color: var(--accent); transform: rotate(20deg); }
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover { border-color: var(--accent); transform: rotate(20deg); }
+}
+.icon-btn:active { transform: rotate(20deg) scale(.92); transition-duration: var(--t-press); }
 .icon-btn svg { width: 15px; height: 15px; }
 
 .theme-toggle .icon-moon { display: none; }
@@ -365,6 +408,25 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   margin-bottom: 22px;
 }
 .hero-headline .accent-word { color: var(--accent-text); }
+
+/* Each line masks its own overflow so the type rises into place instead of
+   fading in as one block. The padding/negative-margin pair gives descenders
+   room, otherwise the mask shears the 'p' in "ship". The block keeps the
+   opacity fade and gives up its translate, so there's one movement, not two. */
+.hero-headline[data-reveal] { transform: none; }
+.hero-headline .line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: .09em;
+  margin-bottom: -.09em;
+}
+.hero-headline .line > span {
+  display: block;
+  transform: translateY(105%);
+  transition: transform var(--t-reveal) var(--ease-settle);
+}
+.hero-headline .line:nth-child(2) > span { transition-delay: 90ms; }
+.hero-headline.is-visible .line > span { transform: translateY(0); }
 .hero-sub {
   font-size: clamp(15px, 1.6vw, 17.5px); line-height: 1.65;
   color: var(--muted-2);
@@ -452,6 +514,12 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   flex: none;
 }
 .strip-track .sep { color: var(--accent-on-dark); }
+
+/* Pausing on hover turns a decorative band into something readable, and gives
+   the one always-moving element on the page an off switch. */
+@media (hover: hover) and (pointer: fine) {
+  .strip:hover .strip-track { animation-play-state: paused; }
+}
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
@@ -464,11 +532,23 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
 /* Work section sitting directly under a page header, not a hero. */
 .work--under-head { padding: 40px 0 100px; }
 
+/* The rule under the flagship case draws in rather than being there already.
+   The site is built on hairlines, so letting one of them arrive is character
+   drawn from the existing vocabulary instead of bolted on. */
 .case {
+  position: relative;
   display: flex; gap: 32px;
   padding-bottom: 44px;
-  border-bottom: 1px solid var(--line);
 }
+.case::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--line-strong);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 900ms var(--ease-settle) 260ms;
+}
+.case.is-visible::after { transform: scaleX(1); }
 .case-index {
   font-weight: 700; font-size: 44px; line-height: 1;
   color: var(--line-strong);
@@ -513,21 +593,29 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
    11. Project rows (Home) and project cards (Projects)
    -------------------------------------------------------------------------- */
 .proj-list { border-top: 1px solid var(--line); }
+/* The row nudge is a transform on the inner content, not padding on the row.
+   Same 10px result, but padding animates layout on every frame while transform
+   stays on the compositor. The row box and its hairline stay put either way. */
 .proj-row {
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
   padding: 20px 0;
   border-bottom: 1px solid var(--line);
-  transition: padding-left var(--t-base) var(--ease-spark);
 }
-.proj-row:hover { padding-left: 10px; }
-.proj-left { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.proj-left {
+  display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+  transition: transform var(--t-base) var(--ease-out);
+}
 .proj-index { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .proj-name { font-size: 16px; font-weight: 600; }
 .proj-tag {
   font-family: var(--font-mono); font-size: 11px;
   letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
 }
-.proj-row:hover .arrow-out { transform: translate(3px, -3px); color: var(--accent-text); }
+@media (hover: hover) and (pointer: fine) {
+  .proj-row:hover .proj-left { transform: translateX(10px); }
+  .proj-row:hover .arrow-out { transform: translate(3px, -3px); color: var(--accent-text); }
+}
+.proj-row:active .proj-left { transform: translateX(6px); transition-duration: var(--t-press); }
 
 .proj-cta-center { display: flex; justify-content: center; padding: 32px 0 0; }
 
@@ -567,8 +655,10 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   width: 12px; height: 12px;
   transition: transform var(--t-base) var(--ease-spark);
 }
-.proj-card-cta:hover { border-bottom-color: var(--accent); }
-.proj-card-cta:hover svg { transform: translate(3px, -3px); }
+@media (hover: hover) and (pointer: fine) {
+  .proj-card-cta:hover { border-bottom-color: var(--accent); }
+  .proj-card-cta:hover svg { transform: translate(3px, -3px); }
+}
 .proj-card-note {
   display: block; margin-top: 10px;
   font-family: var(--font-mono); font-size: 11px; color: var(--muted);
@@ -584,7 +674,10 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   overflow: hidden;
   background: var(--card);
 }
-.shot img { width: 100%; height: 100%; object-fit: cover; }
+.shot img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform var(--t-slow) var(--ease-out);
+}
 .shot-label { display: none; }
 .shot.is-empty img { display: none; }
 .shot.is-empty {
@@ -694,9 +787,15 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   padding: 32px 0;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
-  transition: padding-left var(--t-base) var(--ease-spark);
 }
-.feed-item:hover { padding-left: 10px; }
+.feed-body { transition: transform var(--t-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .feed-item:hover .feed-body { transform: translateX(10px); }
+  /* The photo pushes in slightly under its own crop, so the card feels like
+     one object reacting rather than a row of separate parts. */
+  .feed-item:hover .shot img { transform: scale(1.04); }
+}
+.feed-item:active .feed-body { transform: translateX(6px); transition-duration: var(--t-press); }
 .feed-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .feed-date { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .feed-item h3 {
@@ -712,8 +811,10 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
   letter-spacing: 1px; text-transform: uppercase;
   color: var(--accent-text);
 }
-.feed-cta svg { width: 12px; height: 12px; transition: transform var(--t-base) var(--ease-spark); }
-.feed-item:hover .feed-cta svg { transform: translate(3px, -3px); }
+.feed-cta svg { width: 12px; height: 12px; transition: transform var(--t-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .feed-item:hover .feed-cta svg { transform: translate(3px, -3px); }
+}
 
 /* --------------------------------------------------------------------------
    16. Dashed "open slot" cards (workshop, next post)
@@ -756,9 +857,11 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
 }
 .contact-email svg {
   width: 16px; height: 16px; color: var(--accent-text);
-  transition: transform var(--t-base) var(--ease-spark);
+  transition: transform var(--t-base) var(--ease-out);
 }
-.contact-email:hover svg { transform: translate(3px, -3px); }
+@media (hover: hover) and (pointer: fine) {
+  .contact-email:hover svg { transform: translate(3px, -3px); }
+}
 
 .contact-teaser-actions { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .contact-teaser-actions .contact-email { font-size: 16px; }
@@ -870,19 +973,34 @@ a.tag:hover, .tag:hover { border-color: var(--accent); color: var(--accent-text)
     transition-delay: 0ms !important;
   }
 
-  /* No transform-based effects at all. */
+  /* No transform-based effects at all. Colour and opacity changes stay, so
+     hover and focus still confirm themselves — reduced motion means less
+     movement, not less feedback. */
   [data-reveal],
   [data-reveal].is-visible { transform: none; }
   .hero-glow { animation: none; transform: none; }
   .hero-cursor-glow { display: none; }
   .hero-inner { transform: none; }
   .strip-track { animation: none; }
-  .btn:hover,
-  .icon-btn:hover { transform: none; }
-  /* Only the rows nudge with padding, so only they need it neutralised.
-     Never reset padding on .btn here — it owns its 13px/24px pill inset. */
-  .proj-row:hover,
-  .feed-item:hover { transform: none; padding-left: 0; }
+
+  /* Headline arrives as plain text, no masked rise. */
+  .hero-headline .line { overflow: visible; }
+  .hero-headline .line > span,
+  .hero-headline.is-visible .line > span { transform: none; transition: none; }
+
+  /* Hairline is simply present rather than drawing itself in. */
+  .case::after,
+  .case.is-visible::after { transform: scaleX(1); transition: none; }
+
+  /* Underline still marks hover and current page, it just doesn't sweep. */
+  .nav-links a::after { transition: none; }
+
+  .btn:hover, .btn:active,
+  .icon-btn:hover, .icon-btn:active,
+  .tag:hover { transform: none; }
+  .proj-row:hover .proj-left, .proj-row:active .proj-left,
+  .feed-item:hover .feed-body, .feed-item:active .feed-body,
+  .feed-item:hover .shot img { transform: none; }
   .proj-row:hover .arrow-out,
   .feed-item:hover .feed-cta svg,
   .proj-card-cta:hover svg,

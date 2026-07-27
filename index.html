@@ -56,7 +56,10 @@
     <div class="hero-cursor-glow" aria-hidden="true"></div>
     <div class="hero-inner">
       <p class="eyebrow" data-reveal><span class="dot" aria-hidden="true"></span>AI-native product manager</p>
-      <h1 class="hero-headline" data-reveal data-rd="1">I build with AI.<br>I ship on <span class="accent-word">outcomes</span>.</h1>
+      <h1 class="hero-headline" data-reveal data-rd="1">
+        <span class="line"><span>I build with AI.</span></span>
+        <span class="line"><span>I ship on <span class="accent-word">outcomes</span>.</span></span>
+      </h1>
       <p class="hero-sub" data-reveal data-rd="2">Product manager at GB News across mobile, CTV, and web — and the person behind the AI system I use daily to take ideas into working prototypes.</p>
       <div class="hero-actions" data-reveal data-rd="3">
         <a href="projects.html" class="btn btn-primary">View my work</a>
@@ -137,20 +140,22 @@
 
   <section class="stats-section">
     <div class="wrap">
-      <div class="stats" data-reveal>
-        <div>
+      <!-- Staggered one by one rather than as a single block, so the band reads
+           left to right the way the numbers are meant to be scanned. -->
+      <div class="stats">
+        <div data-reveal>
           <p class="stat-num">3</p>
           <p class="stat-label">Platforms owned at GB News<br>mobile · CTV · web</p>
         </div>
-        <div>
+        <div data-reveal data-rd="1">
           <p class="stat-num">£600k<span>/yr</span></p>
           <p class="stat-label">Supplier cost replaced<br>via the AI Taskforce I drove</p>
         </div>
-        <div>
+        <div data-reveal data-rd="2">
           <p class="stat-num">300<span>+</span></p>
           <p class="stat-label">Active users on EduSync<br>built and shipped solo</p>
         </div>
-        <div>
+        <div data-reveal data-rd="3">
           <p class="stat-num">Weeks<span> → hrs</span></p>
           <p class="stat-label">Prototyping time with<br>the Agentic Framework</p>
         </div>
