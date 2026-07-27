@@ -2,8 +2,7 @@
 
 Personal portfolio and networking site for Ashiful (Ash) Haque.
 
-Static HTML, CSS and JavaScript. No build step, no dependencies, no package
-manager. Push it to GitHub Pages and it serves as-is.
+Static HTML, CSS and JavaScript.
 
 ## Files
 
