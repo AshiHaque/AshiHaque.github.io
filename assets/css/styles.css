@@ -19,11 +19,14 @@
   --line: rgba(26, 22, 17, 0.10);
   --line-strong: rgba(26, 22, 17, 0.18);
 
-  /* Accent used as TEXT. Lightened in dark mode / on the dark bands so it
-     clears WCAG AA. --accent itself is unchanged and still drives every fill,
-     border and dot. See README "Contrast deviations". */
+  /* Accent used as TEXT. On dark surfaces the base oxblood is too close to the
+     background to read, so accent text there steps up to --accent-2, which is
+     the palette's own lighter red. Both values are from the brand table: no
+     lightened or shifted variants, because anything light enough to clear AA on
+     #15120E stops being oxblood and starts being terracotta, which the design
+     brief rules out by name. See README "Contrast deviations". */
   --accent-text: #7C2A1E;
-  --accent-on-dark: #D2573C;
+  --accent-on-dark: #9C3B28;
 
   --on-dark: #F2EFE9;
   --on-accent: #F5EDEA;
@@ -59,7 +62,7 @@
   --muted-2: #B7AFA4;
   --line: rgba(239, 233, 225, 0.10);
   --line-strong: rgba(239, 233, 225, 0.18);
-  --accent-text: #D2573C;
+  --accent-text: #9C3B28;
 }
 
 /* --------------------------------------------------------------------------

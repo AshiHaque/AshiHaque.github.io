@@ -119,12 +119,25 @@ there's no flash on navigation.
 The design files are treated as high-fidelity and were followed closely. Four
 deliberate departures, all reversible:
 
-1. **Contrast on accent text.** `--accent` (`#7C2A1E`) as *text* on a dark
-   background gives about 2:1, well under WCAG AA. `--accent` is unchanged and
-   still drives every fill, border and dot. A separate `--accent-text` token
-   (`#D2573C` in dark mode only) and `--accent-on-dark` handle accent-coloured
-   *text*, at 4.65:1. Same hue, lighter. To revert, set both to `#7C2A1E` in
-   `styles.css`.
+1. **Accent text on dark surfaces.** `--accent` (`#7C2A1E`) as *text* on
+   `#15120E` gives about 2:1, well under WCAG AA. On dark surfaces accent text
+   therefore steps up to `--accent-2` (`#9C3B28`), via the `--accent-text` and
+   `--accent-on-dark` tokens. That reaches 2.73:1, still short of AA, and it is
+   a deliberate trade.
+
+   **Both values come from the brand table.** An earlier version of this build
+   used a lightened `#D2573C`, which does clear AA at 4.65:1 but reads as
+   terracotta, a direction the design brief rejects by name. Anything light
+   enough to pass AA against `#15120E` stops being oxblood, so brand wins here
+   and the gap is documented rather than designed away.
+
+   In light mode nothing changed: accent text is `#7C2A1E` on `#F2EFE9` at
+   8.29:1, comfortably past AA.
+
+   The affected text is the dark-mode eyebrows and mono CTAs, plus the stats
+   band suffixes and marquee glyph, which sit on the dark band in both themes.
+   If accessibility later outranks brand fidelity here, raising both tokens to
+   roughly `#CC5B4E` reaches 4.66:1 at close to the original hue.
 2. **Stats band label opacity** raised from `0.48` to `0.62` white, taking those
    labels from 4.38:1 to 5.5:1.
 3. **Mobile nav.** The design reference hides the nav links below 900px with
