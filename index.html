@@ -78,7 +78,9 @@
   </section>
 
   <section class="strip" aria-hidden="true">
-    <!-- Two identical groups. Keep them byte-for-byte the same or the loop seams. -->
+    <!-- Two identical groups is the no-JS baseline. main.js clones more until
+         half the track is wider than the viewport, otherwise the loop runs out
+         of content and shows a gap. Keep the groups byte-for-byte identical. -->
     <div class="strip-track">
       <div class="strip-group">
         <span>Product strategy</span><span class="sep">✦</span>

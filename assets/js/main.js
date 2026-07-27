@@ -303,26 +303,75 @@
   /* ------------------------------------------------------------------------
      Marquee leans into scroll velocity, then settles back
      ------------------------------------------------------------------------ */
-  var stripGroups = document.querySelectorAll('.strip-group');
-  if (stripGroups.length && !prefersReduced()) {
-    var lastY = window.scrollY;
-    var settleTimer = null;
-    var MAX_SKEW = 7;
+  var strip = document.querySelector('.strip');
+  var stripTrack = strip ? strip.querySelector('.strip-track') : null;
 
-    var setSkew = function (deg) {
-      for (var g = 0; g < stripGroups.length; g++) {
-        stripGroups[g].style.setProperty('--strip-skew', deg.toFixed(2) + 'deg');
-      }
+  if (stripTrack) {
+    /* A -50% ticker only loops seamlessly while HALF the track is at least as
+       wide as the viewport. Once the animation has travelled that half there is
+       nothing left to show, which appears as a gap and a visible restart. Two
+       copies is not a fixed answer, it's whatever makes half the track wider
+       than the window, so clone until that holds.
+
+       Duration is derived from the resulting width so the words keep moving at
+       the same speed no matter how many copies that takes. */
+    var PX_PER_SECOND = 34;
+
+    var sizeMarquee = function () {
+      var first = stripTrack.querySelector('.strip-group');
+      if (!first) { return; }
+
+      // offsetWidth is layout width, so the scroll-velocity skew doesn't skew
+      // the measurement too.
+      var groupWidth = first.offsetWidth;
+      if (!groupWidth) { return; }
+
+      var needed = Math.ceil((window.innerWidth * 2) / groupWidth);
+      if (needed % 2 === 1) { needed += 1; }   // -50% must land on a whole copy
+      needed = Math.max(needed, 2);
+
+      var count = stripTrack.children.length;
+      while (count < needed) { stripTrack.appendChild(first.cloneNode(true)); count++; }
+      while (count > needed) { stripTrack.removeChild(stripTrack.lastElementChild); count--; }
+
+      stripTrack.style.animationDuration =
+        ((groupWidth * (needed / 2)) / PX_PER_SECOND).toFixed(2) + 's';
     };
 
-    window.addEventListener('scroll', function () {
-      var delta = window.scrollY - lastY;
-      lastY = window.scrollY;
-      setSkew(Math.max(-MAX_SKEW, Math.min(MAX_SKEW, delta * -0.22)));
+    sizeMarquee();
 
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(function () { setSkew(0); }, 90);
-    }, { passive: true });
+    /* Space Mono arrives after first paint and the words get wider when it
+       does. Measuring only once means sizing against fallback-font widths,
+       which under-counts the copies and can put the gap straight back. */
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(sizeMarquee);
+    }
+
+    var marqueeResizeTimer = null;
+    window.addEventListener('resize', function () {
+      window.clearTimeout(marqueeResizeTimer);
+      marqueeResizeTimer = window.setTimeout(sizeMarquee, 150);
+    });
+
+    if (!prefersReduced()) {
+      var lastY = window.scrollY;
+      var settleTimer = null;
+      var MAX_SKEW = 7;
+
+      window.addEventListener('scroll', function () {
+        var delta = window.scrollY - lastY;
+        lastY = window.scrollY;
+
+        // Set on the container, not each group, so cloned copies inherit it.
+        strip.style.setProperty('--strip-skew',
+          Math.max(-MAX_SKEW, Math.min(MAX_SKEW, delta * -0.22)).toFixed(2) + 'deg');
+
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(function () {
+          strip.style.setProperty('--strip-skew', '0deg');
+        }, 90);
+      }, { passive: true });
+    }
   }
 
   /* ------------------------------------------------------------------------

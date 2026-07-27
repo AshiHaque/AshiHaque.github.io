@@ -545,10 +545,13 @@ button { font-family: inherit; background: none; border: none; color: inherit; c
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
-/* Two identical groups. Shifting by exactly -50% lands group 2 where group 1
-   started, so the loop has no seam. The trailing padding-right is what makes
-   the two group widths identical — without it the inter-group gap is missing
-   from the shift and the ticker jumps once per cycle. */
+/* Identical repeated groups. Shifting by exactly -50% lands the second half
+   where the first started, so the loop has no seam. Two things have to hold:
+   every group must be the same width (hence the trailing padding-right, which
+   carries the inter-group gap), and half the track must be wider than the
+   viewport or the shift runs past the content and exposes empty space.
+   main.js clones groups until the second condition holds and sets the duration
+   to match, so the speed stays constant. */
 .strip-track {
   display: flex; align-items: center;
   width: max-content;
