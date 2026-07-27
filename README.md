@@ -44,7 +44,6 @@ Then open <http://127.0.0.1:4173>.
 
 | Item | Where | What's needed |
 |---|---|---|
-| Contact form delivery | `contact.html`, the `<form id="contactForm">` | Add `data-endpoint="<POST url>"` and the form posts to it. See below. |
 | EduSync screenshot | `assets/img/edusync.png` | |
 | BetterShelf screenshot | `assets/img/bettershelf.png` | |
 | Fake news detector screenshot | `assets/img/fake-news-detector.png` | |
@@ -61,19 +60,37 @@ Nothing to uncomment, no HTML to edit.
 
 ### Contact form
 
-No form provider has been chosen. Out of the box the form validates client-side
-and shows a confirmation, but sends nothing.
-
-To wire up delivery, add one attribute:
+Delivery goes through **Web3Forms**, wired and ready:
 
 ```html
-<form class="contact-form" id="contactForm" data-endpoint="https://your-endpoint" novalidate>
+<form id="contactForm" data-endpoint="https://api.web3forms.com/submit" ...>
+  <input type="hidden" name="access_key" value="…">
 ```
 
-`main.js` then POSTs a `FormData` body with `Accept: application/json`, which is
-what Formspree, Web3Forms and most serverless handlers expect. On failure it
-tells the visitor to email directly instead. Field names are `name`, `email`,
-`message`.
+Submissions land in whichever inbox that access key was registered with at
+<https://web3forms.com>.
+
+The key is public by design. It lives in client-side HTML where any visitor can
+read it, and it only routes submissions to that inbox, so committing it to a
+public repo is fine. It is not a secret credential and does not need to move to
+an environment variable.
+
+`main.js` POSTs a `FormData` body with `Accept: application/json` and reads the
+JSON reply. Web3Forms answers `200` with `{success: false, message: "…"}` on a
+bad key or a tripped honeypot, so the status code alone isn't trusted. Any
+failure shows "That didn't send, email me directly" and logs the provider's
+message to the console, rather than showing a false thank-you.
+
+Fields sent: `access_key`, `subject`, `from_name`, `name`, `email`, `message`,
+plus a hidden `botcheck` honeypot that catches bots.
+
+To switch providers later, change `data-endpoint` and swap the hidden fields.
+
+### Verify it end to end
+
+Once deployed, send yourself one real message from the live page and confirm it
+arrives. **Check spam on the first one** — Web3Forms mail often lands there
+until you mark it as safe.
 
 ## Motion and the reduced-motion setting
 

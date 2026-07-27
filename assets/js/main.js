@@ -265,7 +265,26 @@
         return;
       }
 
-      if (submitBtn) { submitBtn.disabled = true; }
+      /* Never confirm a send that cannot happen. If the provider key is still
+         the placeholder, the POST would fail anyway, so say so plainly rather
+         than showing a thank-you and dropping the message. */
+      var unconfigured = Array.prototype.some.call(
+        form.querySelectorAll('input[type="hidden"]'),
+        function (input) { return /^PASTE_/.test(input.value); }
+      );
+      if (unconfigured) {
+        say('This form is not connected yet. Please email mirashifulhaque@gmail.com directly.', true);
+        if (window.console) {
+          console.warn('[contact] Web3Forms access_key is still the placeholder. Messages are NOT being delivered.');
+        }
+        return;
+      }
+
+      var restoreLabel = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending…';
+      }
       say('Sending…');
 
       fetch(endpoint, {
@@ -273,13 +292,25 @@
         headers: { Accept: 'application/json' },
         body: new FormData(form)
       }).then(function (res) {
-        if (!res.ok) { throw new Error('Request failed: ' + res.status); }
+        // Web3Forms answers 200 with {success:false, message:"…"} on a bad key
+        // or a tripped honeypot, so the status code alone isn't enough.
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok || data.success === false) {
+            throw new Error(data.message || ('Request failed: ' + res.status));
+          }
+          return data;
+        });
+      }).then(function () {
         say(thanks);
         form.reset();
-      }).catch(function () {
+      }).catch(function (err) {
         say("That didn't send. Email me directly at mirashifulhaque@gmail.com.", true);
+        if (window.console) { console.error('[contact] submission failed:', err); }
       }).then(function () {
-        if (submitBtn) { submitBtn.disabled = false; }
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = restoreLabel;
+        }
       });
     });
   }

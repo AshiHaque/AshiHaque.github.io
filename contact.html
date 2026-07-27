@@ -69,10 +69,20 @@
           </div>
         </div>
 
-        <!-- To wire up real delivery: add data-endpoint="<your POST url>" to this
-             form. With no data-endpoint it validates and confirms client-side
-             only. See README.md, "Contact form". -->
-        <form class="contact-form" id="contactForm" data-reveal data-rd="1" novalidate>
+        <!-- Delivery via Web3Forms, posting to the inbox the access key below
+             was registered with. The key is public by design: it lives in
+             client-side HTML and only routes submissions, it grants no account
+             access. See README.md, "Contact form". -->
+        <form class="contact-form" id="contactForm" data-reveal data-rd="1" novalidate
+              data-endpoint="https://api.web3forms.com/submit">
+
+          <input type="hidden" name="access_key" value="ae2d8cec-3ea3-4469-8da6-3eb4a280a03b">
+          <input type="hidden" name="subject" value="New message from ashihaque.github.io">
+          <input type="hidden" name="from_name" value="Portfolio site">
+
+          <!-- Honeypot. Real people never see it; bots that fill it get rejected. -->
+          <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+
           <div class="field">
             <label for="name">Name</label>
             <input id="name" name="name" type="text" placeholder="Your name" autocomplete="name" required>
